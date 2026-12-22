@@ -16,4 +16,4 @@ Use stable Matchup IDs, actual source/session time mappings, nullable names and 
 
 ## Visual commitments
 
-Extend the incumbent cream/charcoal/orange interface and existing component language. This is an Operate workspace, not a visual redesign. Preserve the persistent player, existing search foundation, source selection, bookmarks and clean canonical sharing. Cloudflare migration branches are not production cutover.
+Extend the incumbent cream/charcoal/orange interface and existing component language. This is an Operate workspace, not a visual redesign. Preserve the persistent player, existing search foundation, source selection, bookmarks and clean canonical sharing.
