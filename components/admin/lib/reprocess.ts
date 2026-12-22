@@ -38,11 +38,6 @@ export function runInputsLabel(inputs: Pick<RunInputs, "mode" | "quality">): str
 }
 
 /** Why a chunk in each status cannot be rerun, or null when it can. Mirrors the backend's resettable statuses. */
-/** Why a rerun cannot start for this environment, from the server's `configError`; null when it can. */
-export function configBlock(defaults: OpsRunDefaults): string | null {
-  return defaults.configError ? `Reruns are unavailable here: ${defaults.configError}` : null;
-}
-
 export const REPROCESS_BLOCK: Record<ChunkStatus, string | null> = {
   pending: null,
   completed: null,
@@ -117,7 +112,7 @@ export function chunkLabeller(chunks: readonly Pick<OpsChunk, "id" | "index">[])
 export interface ReprocessSummary {
   queued: number;
   skipped: number;
-  /** Recordings that failed as a whole, for example when GitHub refused their dispatch. */
+  /** Recordings that failed as a whole. */
   failed: number;
 }
 
@@ -145,19 +140,16 @@ export function describeReprocess(summary: ReprocessSummary, dryRun: boolean): s
 /** A reprocess request the console could not complete, by what the operator can do about it. */
 export type ReprocessFailure =
   | { kind: "session"; message: string }
-  | { kind: "refused"; status: 409 | 502; message: string; response: OpsReprocessResponse | null }
+  | { kind: "refused"; status: 409 | 500; message: string; response: OpsReprocessResponse | null }
   | { kind: "error"; error: ApiError };
 
 /** Classify a thrown reprocess error: expired session or CSRF, a refusal with per-recording results, or anything else. */
 export function classifyReprocessFailure(error: unknown): ReprocessFailure {
   if (!(error instanceof ApiError)) return { kind: "error", error: toApiError(error) };
   if (error.status === 401 || error.status === 403) return { kind: "session", message: error.message };
-  if (error.status === 409 || error.status === 502)
-    return {
-      kind: "refused",
-      status: error.status,
-      message: error.message,
-      response: error instanceof OpsMutationError ? (error.body as OpsReprocessResponse | null) : null,
-    };
+  const response = error instanceof OpsMutationError ? (error.body as OpsReprocessResponse | null) : null;
+  // A 500 is a refusal only when it carries per-recording results; otherwise it is an ordinary server error.
+  if (error.status === 409 || (error.status === 500 && response))
+    return { kind: "refused", status: error.status, message: error.message, response };
   return { kind: "error", error };
 }

@@ -89,25 +89,22 @@ export interface OpsDetectionRow {
   matchupId: number | null;
 }
 
-/** "next" is the evidence-based processor and runs only in validation and local. */
+/** "next" is the evidence-based processor. */
 export type ProcessorMode = "next" | "legacy";
 /** Requested template height; a 60 suffix prefers the 60 FPS rendition. */
 export type RunQuality = `${"360" | "480" | "720" | "1080"}p${"" | "60"}`;
 
-/** What a chunk run was dispatched with. The saved profile and template era always come from the recording. */
+/** What a chunk run was queued with. The saved profile and template era always come from the recording. */
 export interface RunInputs {
   mode: ProcessorMode;
   /** The requested quality. Old-template recordings process at 480p whatever was requested. */
   quality: RunQuality;
-  /** The digest-pinned SFDE image this deployment dispatched, or null when the workflow built the processor from the branch. Not an operator input. */
-  runtime_image: string | null;
 }
 /** The inputs an operator chooses. */
 export type OperatorRunInputs = Pick<RunInputs, "mode" | "quality">;
 
-/** A run GitHub refused to dispatch is not recorded; the refusal lands on the chunk's lastError. */
 export type RunStatus = "queued" | "processing" | "completed" | "failed" | "expired";
-/** "automatic" is the scheduler and platform sweep, "operator" the console, "manual" the admin key or a runner claim the backend did not dispatch. */
+/** "operator" is the console, "manual" the admin key or a runner claim of a chunk nobody queued, "automatic" the retired scheduler dispatch. */
 export type RunOrigin = "automatic" | "operator" | "manual";
 
 export interface OpsRun {
@@ -116,25 +113,21 @@ export interface OpsRun {
   origin: RunOrigin;
   /** Operator user ID; set only when origin is "operator". */
   requestedBy: string | null;
-  /** null for a manual claim the backend did not dispatch. */
+  /** null for a manual claim of a chunk nobody queued. */
   inputs: RunInputs | null;
   status: RunStatus;
   queuedAt: string;
   claimedAt: string | null;
   finishedAt: string | null;
-  /** GitHub Actions run, reported by the runner when it prepares or claims the chunk. */
-  githubRunUrl: string | null;
   error: string | null;
   framesProcessed: number | null;
   detections: number | null;
 }
 
-/** Inputs a new operator run of this chunk starts from, and the modes this environment allows. */
+/** Inputs a new operator run of this chunk starts from, and the modes it may use. */
 export interface OpsRunDefaults {
   inputs: RunInputs;
   allowedModes: ProcessorMode[];
-  /** Why this deployment's runtime image configuration is unusable; reprocess fails with this message until it is fixed. */
-  configError: string | null;
 }
 
 export interface OpsRecordingDetail {
@@ -159,14 +152,8 @@ export interface OpsReprocessRequest {
   /** 1 to 50 chunk IDs. Unknown IDs are a 404; queued, processing or archived chunks are a 409. */
   chunk_ids: string[];
   inputs?: Partial<OperatorRunInputs>;
-  /** Report what would queue, and the payloads, without writing anything. */
+  /** Report what would queue without writing anything. */
   dry_run?: boolean;
-}
-
-/** The GitHub workflow_dispatch body. A dry run omits inputs.queued_at, which is assigned at dispatch. */
-export interface OpsWorkflowPayload {
-  ref: string;
-  inputs: Record<string, string>;
 }
 
 /**
@@ -178,17 +165,16 @@ export interface OpsReprocessRecording {
   /** Chunks queued, or in a dry run the chunks that would queue. */
   chunkIds: string[];
   runIds: string[];
-  /** null when no chunk queued. */
-  payload: OpsWorkflowPayload | null;
   /** Requested chunks that did not (or would not) queue, with the reason. */
   skipped: Array<{ chunkId: string; reason: string }>;
-  /** Set when the whole recording failed, for example when GitHub refused the dispatch. Its chunks keep their prior status. */
+  /** Set when the whole recording failed. Its chunks keep their prior status. */
   error?: string;
 }
 
-/** 200 when any recording queued (or would queue). Otherwise, with the same body: 502 if GitHub refused a dispatch, 500 if a recording hit an internal error, else 409. */
+/** 200 when any recording queued (or would queue). Otherwise, with the same body: 500 if a recording hit an internal error, else 409. */
 export interface OpsReprocessResponse {
-  dispatched: boolean;
+  /** False for a dry run. */
+  queued: boolean;
   recordings: OpsReprocessRecording[];
   /** Set on 409, 500 and 502. */
   error?: string;
@@ -202,6 +188,8 @@ export interface OpsDetection extends OpsDetectionRow {
   gameMode: "normal" | "tournament" | null;
   tournamentWins: number | null;
   tournamentLosses: number | null;
+  /** Prestige meter value (N of N/20). */
+  prestige: number | null;
   truncated: boolean;
   noRightEdge: boolean;
   /** Full-frame detection image through /api/v1/ops/images. */
@@ -218,12 +206,11 @@ export type OpsAttentionKind =
   | "expired_lease"
   | "stale_queued"
   | "failing_ingestion"
-  | "catalog_failed"
-  | "dispatch_unconfirmed";
+  | "catalog_failed";
 
-/** What a sample links to. Streamer IDs are streamer identity IDs; the dispatch target is the ingestion dispatcher singleton. */
+/** What a sample links to. Streamer IDs are streamer identity IDs. */
 export interface OpsAttentionTarget {
-  kind: "chunk" | "recording" | "streamer" | "ingestion_job" | "dispatch";
+  kind: "chunk" | "recording" | "streamer" | "ingestion_job";
   id: string;
 }
 
@@ -313,14 +300,6 @@ export interface OpsIngestion {
     processingEnabled: boolean;
     notificationsEnabled: boolean;
   }>;
-  dispatch: {
-    state: "idle" | "queued" | "running";
-    outcome: "accepted" | "delivery_unconfirmed" | "success" | "failure" | "cancelled" | null;
-    runUrl: string | null;
-    startedAt: string | null;
-    finishedAt: string | null;
-    deliveryFailures: number;
-  } | null;
   catalog: Array<{
     streamer: OpsStreamerRef;
     state: CatalogWorkState;

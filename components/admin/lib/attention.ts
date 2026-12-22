@@ -17,7 +17,6 @@ export function attentionSampleHref({ target, recordingId }: Pick<AttentionSampl
     case "streamer":
       return `/admin/streamers/${target.id}`;
     case "ingestion_job":
-    case "dispatch":
       return "/admin/ingestion";
   }
 }
@@ -27,7 +26,6 @@ export const ATTENTION: Record<OpsAttentionKind, { label: string; href: string }
   exhausted_chunk: { label: "Chunks out of retries", href: activityHref({ chunkStatus: "failed" }) },
   expired_lease: { label: "Expired leases", href: activityHref({ chunkStatus: "processing" }) },
   stale_queued: { label: "Stale in queue", href: activityHref({ chunkStatus: "queued" }) },
-  dispatch_unconfirmed: { label: "Dispatch unconfirmed", href: "/admin/ingestion" },
   failing_ingestion: { label: "Failing ingestion jobs", href: "/admin/ingestion" },
   catalog_failed: { label: "Catalog failures", href: "/admin/ingestion" },
 };

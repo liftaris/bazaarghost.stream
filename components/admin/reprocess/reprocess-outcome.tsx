@@ -50,7 +50,7 @@ function SessionExpired({ message }: { message: string }) {
   );
 }
 
-const REFUSED_TITLE = { 409: "Nothing was queued", 502: "GitHub refused the dispatch" } as const;
+const REFUSED_TITLE = { 409: "Nothing was queued", 500: "Queueing failed" } as const;
 
 function Failure({
   failure,

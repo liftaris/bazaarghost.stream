@@ -15,7 +15,7 @@ function ChunkList({ ids, label }: { ids: readonly string[]; label: ChunkLabel }
   );
 }
 
-/** One recording's share of a reprocess response: what queued, what was skipped and why, and the payload. */
+/** One recording's share of a reprocess response: what queued, and what was skipped and why. */
 export function RecordingResult({
   result,
   dryRun,
@@ -46,14 +46,6 @@ export function RecordingResult({
               </li>
             ))}
           </ul>
-        </div>
-      )}
-      {dryRun && result.payload && (
-        <div className="flex flex-col gap-1">
-          <span className="text-sm">Workflow payload</span>
-          <pre className={cn("rounded-md bg-muted p-3 text-xs break-all whitespace-pre-wrap", MONO)}>
-            {JSON.stringify(result.payload, null, 2)}
-          </pre>
         </div>
       )}
     </div>

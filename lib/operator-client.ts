@@ -10,7 +10,7 @@ export type OpsGetOptions<P extends keyof OpsRoutes> = (P extends `${string}:id$
 
 /**
  * A refused operator write. `body` keeps the route's response when the server sent one with the
- * failure, as `/reprocess` does on 409 and 502 with per-recording results; otherwise it is null.
+ * failure, as `/reprocess` does on 409 and 500 with per-recording results; otherwise it is null.
  */
 export class OpsMutationError<T> extends ApiError {
   constructor(

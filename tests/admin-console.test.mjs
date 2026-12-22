@@ -117,7 +117,6 @@ test("attention: samples open the entity their target names", () => {
   assert.equal(attentionSampleHref({ target: { kind: "recording", id: "4182" }, recordingId: null }), "/admin/recordings/4182");
   assert.equal(attentionSampleHref({ target: { kind: "streamer", id: "7" }, recordingId: null }), "/admin/streamers/7");
   assert.equal(attentionSampleHref({ target: { kind: "ingestion_job", id: "job_1" }, recordingId: null }), "/admin/ingestion");
-  assert.equal(attentionSampleHref({ target: { kind: "dispatch", id: "1" }, recordingId: null }), "/admin/ingestion");
 });
 
 test("timeline: chapters pair up, sort, and drop inverted ranges", () => {
@@ -363,7 +362,7 @@ const { OpsMutationError } = load("@/lib/operator-client");
 const chunk = (index, status) => ({ id: `c${index}`, index, status });
 
 test("reprocess: a new run starts from the backend's defaults, which follow the latest run", () => {
-  const defaults = { inputs: { mode: "next", quality: "720p60", runtime_image: "ghcr.io/x@sha256:ab" }, allowedModes: ["next", "legacy"] };
+  const defaults = { inputs: { mode: "next", quality: "720p60" }, allowedModes: ["next", "legacy"] };
   assert.deepEqual(reprocess.startingInputs(defaults), { mode: "next", quality: "720p60" });
   assert.equal(reprocess.runInputsLabel({ mode: "legacy", quality: "480p60" }), "Legacy · 480p · 60 fps");
   assert.equal(reprocess.RUN_QUALITIES.length, 8);
@@ -414,10 +413,10 @@ test("reprocess: selection drops chunks that were queued or left the list", () =
 
 test("reprocess: results sum queued, skipped and failed recordings", () => {
   const response = {
-    dispatched: true,
+    queued: true,
     recordings: [
-      { recordingId: 1, chunkIds: ["a", "b"], runIds: ["r1", "r2"], payload: null, skipped: [{ chunkId: "c", reason: "Chunk is queued" }] },
-      { recordingId: 2, chunkIds: [], runIds: [], payload: null, skipped: [{ chunkId: "d", reason: "GitHub refused" }], error: "GitHub refused" },
+      { recordingId: 1, chunkIds: ["a", "b"], runIds: ["r1", "r2"], skipped: [{ chunkId: "c", reason: "Chunk is queued" }] },
+      { recordingId: 2, chunkIds: [], runIds: [], skipped: [{ chunkId: "d", reason: "Database busy" }], error: "Database busy" },
     ],
   };
   const summary = reprocess.summariseReprocess(response);
@@ -432,14 +431,15 @@ test("reprocess: failures split into sign-in, refusals with results, and other e
     message: "Invalid CSRF token",
   });
   assert.equal(reprocess.classifyReprocessFailure(new ApiError(401, "Sign in")).kind, "session");
-  const body = { dispatched: true, recordings: [], error: "No chunk was queued" };
-  const refused = reprocess.classifyReprocessFailure(new OpsMutationError(502, "No chunk was queued", body));
+  const body = { queued: false, recordings: [], error: "No chunk was queued" };
+  const refused = reprocess.classifyReprocessFailure(new OpsMutationError(500, "No chunk was queued", body));
   assert.equal(refused.kind, "refused");
-  assert.equal(refused.status, 502);
+  assert.equal(refused.status, 500);
+  assert.equal(reprocess.classifyReprocessFailure(new OpsMutationError(500, "Internal error", null)).kind, "error");
   assert.equal(refused.response, body);
   const conflict = reprocess.classifyReprocessFailure(new OpsMutationError(409, "Chunks cannot be reprocessed", null));
   assert.equal(conflict.response, null);
-  assert.equal(reprocess.classifyReprocessFailure(new ApiError(503, "GitHub dispatch is not configured")).kind, "error");
+  assert.equal(reprocess.classifyReprocessFailure(new ApiError(503, "Unavailable")).kind, "error");
   assert.equal(reprocess.classifyReprocessFailure(new Error("offline")).error.status, 0);
 });
 

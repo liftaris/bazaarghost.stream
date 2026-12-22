@@ -9,7 +9,7 @@ import { runOrigin, type Viewer } from "../lib/runs";
 import { EmptyState } from "../load-states";
 import { RelativeTime } from "../relative-time";
 import { StatusChip } from "../status-chip";
-import { GithubRunLink, RunOrigin, useViewer } from "./run-parts";
+import { RunOrigin, useViewer } from "./run-parts";
 
 const LONG_ERROR = 160;
 
@@ -44,13 +44,12 @@ const plural = (n: number | null, one: string, many: string) => `${formatCount(n
 function RunItem({ run, viewer }: { run: OpsRun; viewer: Viewer | null }) {
   return (
     <li className="flex min-w-0 flex-col gap-1.5 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex">
         <StatusChip status={run.status} />
-        <GithubRunLink url={run.githubRunUrl} />
       </div>
       <p className="flex flex-wrap gap-x-2 text-sm">
         <RunOrigin requester={runOrigin(run, viewer)} />
-        <span className="text-muted-foreground">{run.inputs ? runInputsLabel(run.inputs) : "Not dispatched by the backend"}</span>
+        <span className="text-muted-foreground">{run.inputs ? runInputsLabel(run.inputs) : "Claimed without a queued run"}</span>
       </p>
       <dl className="grid grid-cols-3 gap-2 text-xs tabular-nums">
         <Step label="Queued" iso={run.queuedAt} />
@@ -67,7 +66,7 @@ function RunItem({ run, viewer }: { run: OpsRun; viewer: Viewer | null }) {
   );
 }
 
-/** Every recorded run of one chunk, newest first: status, who asked, inputs, timings, output, error and GitHub run. */
+/** Every recorded run of one chunk, newest first: status, who asked, inputs, timings, output and error. */
 export function RunHistory({ runs }: { runs: readonly OpsRun[] }) {
   const viewer = useViewer();
   if (!runs.length) return <EmptyState title="No runs recorded yet" />;

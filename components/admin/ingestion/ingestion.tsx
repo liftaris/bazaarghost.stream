@@ -7,7 +7,6 @@ import { EmptyState, ErrorState, RowsSkeleton } from "../load-states";
 import { PageHeader } from "../page-header";
 import { PagedList } from "../paged-list";
 import { CatalogTable } from "./catalog-table";
-import { DispatchState } from "./dispatch-state";
 import { useIngestionPage } from "./hooks/use-ingestion-page";
 import { JobFilterBar } from "./job-filter-bar";
 import { JobsTable } from "./jobs-table";
@@ -30,16 +29,13 @@ function Section({ id, title, note, children }: { id: string; title: string; not
 function HeadSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading ingestion state" className="flex flex-col gap-6">
-      <div className="grid gap-6 @3xl:grid-cols-2">
-        <Skeleton className="h-40 w-full rounded-lg" />
-        <Skeleton className="h-40 w-full rounded-lg" />
-      </div>
+      <Skeleton className="h-40 w-full rounded-lg" />
       <RowsSkeleton rows={4} />
     </div>
   );
 }
 
-/** Platform switches, the dispatch singleton, Twitch catalog work and the filterable ingestion job table. */
+/** Platform switches, Twitch catalog work and the filterable ingestion job table. */
 export function Ingestion() {
   const page = useIngestionPage();
   const { latest } = page;
@@ -47,19 +43,14 @@ export function Ingestion() {
 
   return (
     <div className="@container flex flex-col gap-6">
-      <PageHeader title="Ingestion" description="How platform videos reach the catalog: switches, dispatch, Twitch catalog work and jobs." />
+      <PageHeader title="Ingestion" description="How platform videos reach the catalog: switches, Twitch catalog work and jobs." />
       {!latest && page.error && <ErrorState title="Could not load ingestion" error={page.error} onRetry={page.retry} />}
       {!latest && !page.error && <HeadSkeleton />}
       {latest && (
         <>
-          <div className="grid gap-6 @3xl:grid-cols-2">
-            <Section id="switches-heading" title="Platform switches" note="Read-only">
-              <PlatformSwitches platforms={latest.platforms} />
-            </Section>
-            <Section id="dispatch-heading" title="Dispatch">
-              <DispatchState dispatch={latest.dispatch} />
-            </Section>
-          </div>
+          <Section id="switches-heading" title="Platform switches" note="Read-only">
+            <PlatformSwitches platforms={latest.platforms} />
+          </Section>
           <Section id="catalog-heading" title="Twitch catalog work">
             {latest.catalog.length ? (
               <CatalogTable catalog={latest.catalog} />

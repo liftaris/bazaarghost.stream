@@ -13,7 +13,7 @@ import {
   type ReprocessFailure,
 } from "../../lib/reprocess";
 
-/** Preview asks for a dry run; queue dispatches. */
+/** Preview asks for a dry run; queue requests the run. */
 export type ReprocessAction = "preview" | "queue";
 
 /** What a settled request returned: the per-recording results, or why it failed. */

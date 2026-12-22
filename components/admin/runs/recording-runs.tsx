@@ -9,7 +9,7 @@ import { runInputsLabel } from "../lib/reprocess";
 import { runOrigin } from "../lib/runs";
 import { RelativeTime } from "../relative-time";
 import { StatusChip } from "../status-chip";
-import { GithubRunLink, RunOrigin, useViewer } from "./run-parts";
+import { RunOrigin, useViewer } from "./run-parts";
 
 /** The recording's latest runs across its chunks, newest first; each chunk cell opens that chunk in the inspector. */
 export function RecordingRuns({ runs, chunks }: { runs: readonly OpsRun[]; chunks: readonly OpsChunk[] }) {
@@ -36,9 +36,6 @@ export function RecordingRuns({ runs, chunks }: { runs: readonly OpsRun[]; chunk
             <th scope="col">Queued</th>
             <th scope="col" className="hidden @xl:table-cell">
               Finished
-            </th>
-            <th scope="col">
-              <span className="sr-only">GitHub run</span>
             </th>
           </tr>
         </thead>
@@ -68,9 +65,6 @@ export function RecordingRuns({ runs, chunks }: { runs: readonly OpsRun[]; chunk
               </td>
               <td className="hidden @xl:table-cell">
                 <RelativeTime iso={run.finishedAt} />
-              </td>
-              <td className="text-right">
-                <GithubRunLink url={run.githubRunUrl} />
               </td>
             </tr>
           ))}

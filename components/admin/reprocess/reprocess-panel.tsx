@@ -17,7 +17,7 @@ const ACTIONS: ReadonlyArray<{ action: ReprocessAction; label: string; variant: 
 
 /**
  * Rerun chunks inline: mode and quality starting from `defaults`, read-only facts about what the
- * run keeps and records, a dry-run preview of the workflow payload, and the queue action.
+ * run keeps and records, a dry-run preview of what would queue, and the queue action.
  * Inputs start from `defaults` once; remount with a `key` to start over.
  */
 export function ReprocessPanel({

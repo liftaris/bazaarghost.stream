@@ -36,6 +36,7 @@ export const DETECTION_FIELDS: Record<EvidenceField, DetectionField> = {
     value: (d) => (d.winsRemaining == null ? MISSING : `${d.winsRemaining} left`),
     present: has("winsRemaining"),
   },
+  prestige: { label: "Prestige", value: (d) => (d.prestige == null ? MISSING : `${d.prestige}/20`), present: has("prestige") },
   gameMode: { label: "Mode", value: (d) => capitalize(d.gameMode), present: has("gameMode") },
   tournamentWins: { label: "Tournament wins", value: (d) => orMissing(d.tournamentWins), present: has("tournamentWins") },
   tournamentLosses: {
