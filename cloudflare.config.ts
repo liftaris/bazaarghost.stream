@@ -3,7 +3,13 @@ import { createWorkersCacheConfig } from "@vinext/cloudflare/cache/config";
 
 const cache = await createWorkersCacheConfig();
 
-export default defineConfig(() => ({
+/** KV for `cf previews deploy`, so a branch cannot write into production's page cache or reports. */
+const PREVIEW_KV = {
+  cache: "99261d87e7154d1797678c72bd9495f5",
+  reports: "df110355daed434aa1dbf4a27aff03fd",
+};
+
+export default defineConfig(({ isPreview }) => ({
   worker: defineWorker({
     ...cache,
     name: "bazaarghost",
@@ -15,6 +21,8 @@ export default defineConfig(() => ({
       "preview.bazaarghost.stream",
     ],
     workersDev: false,
+    // Branch previews: <name>-bazaarghost.kaio-8df.workers.dev. They read the live backend.
+    previewUrls: true,
     observability: {
       enabled: true,
       headSamplingRate: 1,
@@ -33,10 +41,10 @@ export default defineConfig(() => ({
       ...cache.env,
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
-      VINEXT_KV_CACHE: bindings.kv(),
-      REPORTS: bindings.kv(),
+      VINEXT_KV_CACHE: bindings.kv(isPreview ? { id: PREVIEW_KV.cache } : {}),
+      REPORTS: bindings.kv(isPreview ? { id: PREVIEW_KV.reports } : {}),
       REPORT_LIMITER: bindings.rateLimit({
-        namespace: "1001",
+        namespace: isPreview ? "1002" : "1001",
         simple: { limit: 5, period: 60 },
       }),
       FLAGS: bindings.flagship({
